@@ -44,6 +44,10 @@ def dim_outside(V, lo=.6, cap=2.8):
         p = F.g.pos.reshape(V.H, V.W, 3); xt = S.off[train.BODY][0]; out = (p[..., 1] < train.Y0 - .01) | (p[..., 1] > train.Y1 + .01) | (p[..., 0] > train.X_END + xt + .01) | (F.id < 0); ch = F.id >= 100000
         F.lvl = np.where(out & ~ch, np.where(F.id >= 0, np.clip(F.lvl * lo, 1.25, cap), 0), F.lvl)
     return post
+def cold(F, c, k=1., coat=.72):
+    """the hiding one is always in the cold light, so the two identical men can be told apart; k 1..0 lets the warmth back"""
+    who = F.face == 100 + c; sk = who & (F.fam == FAM['skin']); on = F.bay < k                       # dissolves through the ordered dither, no blending
+    F.lvl[who & (F.fam == FAM['coat'])] *= 1 - (1 - coat) * k; F.lvl[sk & on] = F.lvl[sk & on] * .86; F.fam[sk & on] = FAM['cream']; F.hue[who & on] = 0
 def lens(p, d=.22): p['hpitch'] -= d; return p
 # ======================================================================= shots: f(u) -> Frame, u = seconds since the cut
 def depart(u):
@@ -53,8 +57,8 @@ def depart(u):
     def post(F, inf): who = F.face == 100; F.lvl = np.where(who, np.minimum(F.lvl * .52, 3.1), F.lvl)
     return G.draw(V, [A.follow(u), o], L, emits(1., .12, t), cfgp(hz, chbase=.9), t, post)
 def alone(u):
-    a = .3 if 1.52 < u < 1.58 or 1.66 < u < 1.71 else 1.; b = .12; tx = -13.2 - VAN * u - .9 * u * u; w = 1.15 * np.exp(-((u - .55) / .42) ** 2) + .10; G.show(tx > -28, tx if tx > -28 else 0, .02 * np.sin(u * 40), 0.)
-    V = View(12, (0, -1.25, 0), (62, 222)); L, hz = lights(u, a, b, tx if tx > -28 else None); p = lens(A.alone(u, w)); pp = -5. - 1.6 * (1 - np.exp(-max(0, u - .3) * 2.2)), -3.75, .22 * np.exp(-((u - .75) / .35) ** 2), int(u * 7) if .3 < u < 1.7 else 3
+    a = .3 if 1.22 < u < 1.28 or 1.36 < u < 1.41 else 1.; b = .12; tx = -13.2 - VAN * u - .9 * u * u; w = 1.15 * np.exp(-((u - .55) / .42) ** 2) + .10; G.show(tx > -28, tx if tx > -28 else 0, .02 * np.sin(u * 40), 0.)
+    V = View(12, (0, -1.25, 0), (62, 222)); L, hz = lights(u, a, b, tx if tx > -28 else None); p = lens(A.alone(u * 1.22, w)); pp = -5. - 1.6 * (1 - np.exp(-max(0, u - .3) * 2.2)), -3.75, .22 * np.exp(-((u - .75) / .35) ** 2), int(u * 7) if .3 < u < 1.7 else 3
     return G.draw(V, [p], L, emits(a, b, u), cfgp(hz), u + 6, platform(V, u + 6, a, b, w * .6, pp), p)
 def clock(u):
     """three minutes to midnight; the second hand strains and falls back"""
@@ -73,32 +77,51 @@ def emerge(u):
     t = u + .5; a, b = 1., P1.lampB(t + .9); G.show(False); V = View(24, (G.XE, -6.1, 0), (136, 186)); L, hz = lights(t, a, b); L.append(C.lamp((8.0, -6.3, 2.9), I=.9, R=3.2, hue=1)); hz.append(0)
     def post(F, inf): platform(V, t, a, b, 0.)(F, inf); p = F.g.pos.reshape(V.H, V.W, 3); q = (p[..., 0] > G.XE + .42) & (F.id < 100000); F.lvl = np.where(q, np.minimum(F.lvl * .45, 1.9), F.lvl)      # nobody can tell where those stairs lead
     return G.draw(V, [lens(A.emerge(u), .1)], L, emits(a, b, t), cfgp(hz, .10), t, post)
-def sees(u):
-    t = 2.10 + u; a, b = P1.lampA(t), max(.55, P1.lampB(t)); G.show(False); V = View(14, (2.7, -2.8, 0), (88, 196)); L, hz = lights(t, a, b); L.append(C.lamp((5.1, -3.2, 2.9), I=1.0, R=3.4, hue=1)); hz.append(0)
-    return G.draw(V, [lens(A1.man(t)), A.sees(u)], L, emits(a, b, t), cfgp(hz), t, platform(V, t, a, b), A1.reflection(t))
+def pov(u):
+    """what he sees is part 1 itself: the very same frames"""
+    P1.S.upload(); F = P1.frame(79 + int(round(u * FPS)), raw=True); G.upload(); return F
+def know(u, dark=0.):
+    G.show(False); t = 3.4 + u; V = View(172, (5.40, -4.20, 1.66), (84, 146), e=.8, f=1.25); L, hz = lights(t, 1., .8)
+    L += [C.lamp((4.3, -5.0, 2.45), I=1.25, R=3.0, hue=0, soft=.2, sh=0), C.lamp((6.3, -3.0, 1.5), I=.9, R=2.4, hue=0, soft=.2)]
+    def post(F, inf):
+        F.lvl = np.where(F.id < 100000, F.lvl * .80, F.lvl); cold(F, 0)
+        if dark: F.lvl = np.where(F.fam == FAM['eye'], F.lvl * .8, F.lvl * (1 - .72 * dark))
+    return G.draw(V, [A.know(u)], L, emits(1., .8, t), dict(amb=.36), t, post)
+def two(t, k=15, at=(2.7, -2.8, 0), px=(86, 194)):
+    a, b = P1.lampA(t), max(.55, P1.lampB(t)); G.show(False); V = View(k, at, px); L, hz = lights(t, a, b); L.append(C.lamp((5.1, -3.2, 2.9), I=1.35, R=3.4, hue=0)); hz.append(0); q = platform(V, t, a, b)
+    def post(F, inf): q(F, inf); cold(F, 1, coat=.9)
+    return G.draw(V, [lens(A1.man(t)), A.sees(t - 2.10)], L, emits(a, b, t), cfgp(hz), t, post, A1.reflection(t))
+def sees(u): return two(3.42 + u)
 def hide(u):
-    t = 4.74 + u * 1.06; a, b = P1.lampA(t), P1.lampB(t); tx = P1.train_x(t); on = 1.; w = A1.wind(t); G.show(True, tx, P1.train_z(t), 0.); V = View(17, (8.2, -4.9, 0), (143, 180)); L, hz = lights(t, a, b, tx, head=on); L.append(C.lamp((7.2, -5.4, 2.8), I=.8, R=2.8, hue=0)); hz.append(0)
-    if tx + train.X_FRONT < 8.4: L.append(C.lamp((6.6, -3.0, 2.3), I=1.5 * (.35 + .65 * (np.sin(tx * 2.2) > -.2)), R=3.6, hue=0, soft=.2)); hz.append(0)      # carriage windows flicker over him
-    return G.draw(V, [lens(A.hidden(u, w), .1)], L, emits(a, b, t, on), cfgp(hz, .16, throat=.22), t, platform(V, t, a, b, w))
+    """the train arrives as light on his face: beams first, then window after window"""
+    t = 4.80 + u * 1.25; a, b = .55, P1.lampB(t); tx = P1.train_x(t); w = A1.wind(t); G.show(True, tx, P1.train_z(t), 0.); V = View(54, (8.10, -4.92, 1.0), (92, 172)); L, hz = lights(t, a, b, tx, head=1.)
+    f = max(0, 1 - abs(u - .10) / .14); s_ = (((u - .24) * 3.0) % 1 < .55) * (u > .24); L += [C.lamp((6.6, -3.6, 1.9), I=.55 + 2.2 * f + 2.0 * s_, R=3.8, hue=0, soft=.2), C.lamp((7.2, -6.1, 1.9), I=.50 + 1.7 * f + 1.7 * s_, R=2.6, hue=0, soft=.2, sh=0)]; hz += [0, 0]
+    def post(F, inf): cold(F, 0, coat=.95)
+    return G.draw(V, [lens(A.hidden(u * 1.45, w), .12)], L, emits(a, b, t, 1.), cfgp(None, .1), t, post)
 def slip(u):
-    t = 10.55 + u; a, b = 1., .12; d = 1.; G.show(True, 0., 0., d); V = View(23, (2.05, -.3, 0), (88, 196)); L, hz = lights(t, a, b, 0.)
-    return G.draw(V, [lens(A1.man(t)), A.slip(t)], L, emits(a, b, t), cfgp(hz), t, platform(V, t, a, b, 0., P1.paper(t)))
+    """he is the one in the light and in the middle; the other is already half out of the frame"""
+    t = 10.98 + u; a, b = .75, .12; G.show(True, 0., 0., 1.); V = View(27, (4.3, -.1, 0), (106, 200)); L, hz = lights(t, a, b, 0.); L += [C.lamp((3.7, -1.5, 2.4), I=1.9, R=3.0, hue=0, soft=.2), C.lamp((4.1, .9, 2.0), I=1.5, R=2.4, hue=0, soft=.2)]; hz += [0, 0]; q = platform(V, t, a, b, 0., P1.paper(t))
+    def post(F, inf): q(F, inf); cold(F, 1, coat=1.05); o = F.face == 100; F.lvl[o] = np.minimum(F.lvl[o] * .74, 3.4)
+    return G.draw(V, [lens(A1.man(t)), A.slip(t)], L, emits(a, b, t), cfgp(hz), t, post)
 def mask(u):
+    k = 1. if u < 1.36 else (0. if 1.36 <= u < 1.42 or u >= 1.48 else 1.)              # the lamp above him catches with the smile: cold fear, then the warm face everybody knows
     G.show(True, 0., 0., 1.); G.cut(train.ROOF, train.NEAR, train.DP, train.DM); S.vis[train.PPOLE] = 0
     for g in (train.GL, train.GLP, train.GLM): S.vis[g] = 0
-    L, hz = lights(u, 1., .12, 0., I=1.5); L += [C.lamp((3.2, 1.2, 2.45), I=.95 * (.45 + .55 * sm((u - .25) / .4)), R=3.2, hue=0, soft=.2), C.lamp((2.6, 1.45, 2.24), (3.7, 1.45, 2.24), I=.7, R=3.8, hue=0, n=3, soft=.3)]
+    L, hz = lights(u, 1., .12, 0., I=1.5); L += [C.lamp((3.2, 1.2, 2.45), I=.95 * (.55 + .25 * sm((u - .25) / .4) + .35 * (1 - k)), R=3.2, hue=0, soft=.2), C.lamp((2.6, 1.45, 2.24), (3.7, 1.45, 2.24), I=.7, R=3.8, hue=0, n=3, soft=.3)]
     V = View(172, (4.30, 1.50, 1.66), (92, 142), e=.8, f=1.25)
-    def post(F, inf): none = F.id < 0; F.lvl[none] = 1.5; F.fam[none] = FAM['stone']; F.lvl = np.where(F.id < 100000, np.minimum(F.lvl, 3.1), F.lvl)
-    return G.draw(V, [A.mask(u)], L, emits(1., .12), dict(amb=.44), u, post)
-def reverse(t, d=1.):
+    def post(F, inf): none = F.id < 0; F.lvl[none] = 1.5; F.fam[none] = FAM['stone']; F.lvl = np.where(F.id < 100000, np.minimum(F.lvl, 3.1), F.lvl); cold(F, 0, k)
+    F = G.draw(V, [A.mask(u)], L, emits(1., .12), dict(amb=.44), u, post); F.idx = F.idx[:, ::-1]; return F                        # looks to the right: now the two portraits face each other
+def reverse(t, d=1., k=1.):
     """the carriage of part 1 seen from the double's end"""
     G.show(True, 0., 0., d); G.cut(train.ROOF, train.FAR, G.WALL, G.END, G.CAR2); S.vis[train.PPOLE] = 0; V = View(31, (2.5, 1.45, 0), (100, 214), flip=-1); dl = kf(t, (15.0, 0.), (16.4, .30), (17.75, .34), (18.7, 1.1), (24, 1.1))
+    dm = dim_outside(V)
+    def post(F, inf): dm(F, inf); cold(F, 1, k)
     L, hz = lights(t, 1., .12, 0., I=1.9); L.append(C.lamp((2.6, 1.45, 2.24), (3.7, 1.45, 2.24), I=dl, R=3.8, hue=0, n=3, soft=.3))
-    return G.draw(V, [lens(A1.man(t), .12), lens(A1.double(t), .10)], L, emits(1., .12, t), dict(amb=.30), t, dim_outside(V))
-def other_a(u): return reverse(14.35 + u)
+    return G.draw(V, [lens(A1.man(t), .12), lens(A1.double(t), .10)], L, emits(1., .12, t), dict(amb=.30), t, post)
+def other_a(u): return reverse(14.62 + u)
 def face_y(u):
     P1.S.upload(); F = P1.frame(486 + int(round(u * FPS)), raw=True); G.upload(); return F                    # exactly his own face from part 1
-def other_b(u): return reverse(19.48 + u)
+def other_b(u): return reverse(19.62 + u, k=0.)
 def chase(u):
     G.show(True, 0., 0., 1.); G.cut(train.ROOF, train.NEAR, train.DP, train.DM); S.vis[train.PPOLE] = 0
     for g in (train.GL, train.GLP, train.GLM): S.vis[g] = 0
@@ -124,18 +147,21 @@ def ride(u):
     return G.draw(V, [A.ride(u)], L, emits(0., 0.), dict(amb=.10 if dark else .36, chbase=.55 if dark else .85), u, post)
 def out(u):
     """part 1's door shot, but this time someone comes out"""
-    t = 8.62 + u * 1.25; a, b = 1., .12; G.show(True, 0., 0., P1.door(t)); V = View(25, (0, -1.0, 0), (104, 212)); L, hz = lights(t, a, b, 0.); p = lens(A.out(u))
+    u += .36; t = 8.62 + u * 1.25; a, b = 1., .12; G.show(True, 0., 0., P1.door(t)); V = View(25, (0, -1.0, 0), (104, 212)); L, hz = lights(t, a, b, 0.); p = lens(A.out(u))
     return G.draw(V, [p], L, emits(a, b, t), cfgp(hz), t, platform(V, t, a, b, 0., P1.paper(0.)), A.still(p))
-LAST = 2.5
+LAMP0 = 1.72                                                # here the picture becomes frame 0 of part 1 and runs on from it
 def last(u):
-    """the train is gone, the lamp dies, he stands where he always stood: the very last frame is frame 0 of part 1"""
-    t = u - (round(LAST * FPS) - 1) / FPS
-    if t > -1e-6: P1.S.upload(); F = P1.frame(0, raw=True); G.upload(); return F
-    a = 1. if u < 1.62 else (.15 if u < 1.70 else (.9 if u < 1.76 else (.42 if 2.02 < u < 2.06 else .16 if 2.06 < u < 2.12 else P1.lampA(t)))); b = .9 if u < 1.70 else P1.lampB(t); tx = -13.6 - VAN * u - .6 * u * u; on = tx > -28; G.show(on, tx if on else 0., .02 * np.sin(u * 40), 0.); w = .9 * np.exp(-((u - .5) / .4) ** 2)
-    V = P1.SHOTS[0][3](0.); L, hz = lights(t, a, b, tx if on else None); p = A.last(u, t); p['shrug'] += .010 * np.sin(np.pi * min(1, max(0, (u - 1.62) / .84))) ** 2; s = A.still(p); r = A1.reflection(max(t, 0.)) if u > 1.62 else s
+    """the train is gone, the lamp dies and strikes again: this is where part 1 began"""
+    t = u - LAMP0
+    if t > -1e-6: P1.S.upload(); F = P1.frame(int(round(t * FPS)), raw=True); G.upload(); return F
+    a = 1. if u < 1.40 else (.15 if u < 1.46 else (.9 if u < 1.52 else P1.lampA(t))); b = .9 if u < 1.46 else P1.lampB(t); tx = -13.6 - VAN * u - .6 * u * u; on = tx > -28; G.show(on, tx if on else 0., .02 * np.sin(u * 40), 0.); w = .9 * np.exp(-((u - .5) / .4) ** 2)
+    V = P1.SHOTS[0][3](0.); L, hz = lights(t, a, b, tx if on else None); p = A.last(u, t); s = A.still(p); r = A1.reflection(max(t, 0.)) if u > 1.62 else s
     return G.draw(V, [p], L, emits(a, b, t), cfgp(hz), t, platform(V, t, a, b, w * .5, P1.paper(0.)), r)
-SHOTS = [('depart', 2.0, depart), ('alone', 1.8, alone), ('clock', 1.2, clock), ('stairs', 2.0, stairs), ('emerge', 1.6, emerge), ('sees', 2.2, sees), ('hide', 1.6, hide), ('slip', 2.0, slip),
-         ('other_a', 1.5, other_a), ('face_y', .7, face_y), ('mask', 2.3, mask), ('other_b', 1.1, other_b), ('chase', 1.5, chase), ('glass', 1.5, glass), ('ride', 3.0, ride), ('out', 1.6, out), ('last', LAST, last)]
+def again(u): return pov(u)                                 # the very frames of the meeting: now he is the one under the lamp
+def behind(u): return two(2.62 + u)                         # and somebody steps out of the exit
+def end(u): return know(u, dark=0. if u < .46 else (.35 if u < .50 else 1.))
+SHOTS = [('depart', 1.9, depart), ('alone', 1.5, alone), ('clock', 1.0, clock), ('stairs', 1.9, stairs), ('emerge', 1.1, emerge), ('pov', .8, pov), ('know', 1.2, know), ('sees', .8, sees), ('hide', .9, hide), ('slip', 1.4, slip),
+         ('other_a', .9, other_a), ('face_y', .7, face_y), ('mask', 2.3, mask), ('other_b', .9, other_b), ('chase', 1.5, chase), ('glass', 1.5, glass), ('ride', 2.8, ride), ('out', 1.1, out), ('last', 2.0, last), ('again', .7, again), ('behind', .8, behind), ('end', .8, end)]
 F0 = {}; N = 0
 for nm, d, fn in SHOTS: F0[nm] = N; N += int(round(d * FPS))
 CUTS = list(F0.values())

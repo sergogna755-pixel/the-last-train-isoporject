@@ -50,6 +50,12 @@ SEE = Walk(stance(6.45, -4.80, 152), [st('L', -.05, .38, 5.98, -4.52, 152, .05),
 def sees(u):
     fr = sm((u - 1.05) / .25); p = SEE.pose(u, lean=kf(u, (.8, .03), (1.15, -.10), (1.5, -.13), (2.2, -.04)), shrug=kf(u, (1.05, 0.), (1.25, .045), (2.2, .035)), hpitch=-.22 + .06 * (1 - fr), hyaw=kf(u, (0, -8), (.5, 0)) * R)
     p['al'] = tuple(a * (1 - fr) + b * fr for a, b in zip(p['al'], (-.06, .24, .60))); p['ar'] = tuple(a * (1 - fr) + b * fr for a, b in zip(p['ar'], (.02, .26, .85))); p['eye'] = 1.5; p['brow'] = 1.; return p
+def know(u):
+    """close-up of the meeting: the breath stops, the eyes run over the other one, and he understands whose turn it is"""
+    p = sees(1.0); a = sm((u - .04) / .10); q = sm((u - .74) / .24)
+    p.update(yaw=196 * R, twist=0., al=(-.05, .2, .4), ar=(-.02, .2, .4), hyaw=kf(u, (0, 2), (.30, -2), (.55, 6), (.70, -3), (1.2, -5)) * R, hpitch=kf(u, (0, -.10), (.12, -.20), (.70, -.16), (.98, -.02), (1.2, -.03)), lean=-.06 * a, shrug=.034 * a - .030 * q + .003 * np.sin(u * 40) * (1 - q),
+             eye=1.0 + .62 * a - .50 * q, brow=.25 + .85 * a - .85 * q, mouth=.48 * a * (1 - sm((u - .60) / .2)), pale=.5 * a, smile=0.)
+    return p
 # ---------------------------------------------------------------- pressed to the wall by the exit while the train comes in
 def hidden(u, w):
     L, Q = stance(8.10, -4.92, 176, .10, .0); br = np.sin(u * 9.5)

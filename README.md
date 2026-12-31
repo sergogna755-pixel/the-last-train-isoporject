@@ -20,10 +20,10 @@
 
 ## Part 2 (awaiting approval)
 
-The same story from the other side: the double is the same man, a few minutes later. 903 frames, 30.1 s; its last frame is frame 0 of part 1.
+The same story from the other side: the double is the same man, a few minutes later. 855 frames, 28.5 s. The hiding man is always in cold light so the two can be told apart; the ending repeats the meeting shot for shot.
 `film2/` holds the new set, acting and shot list and only reads part 1 modules, never changes them.
 
     python3 render2.py --all          # frames -> out/frames2
     python3 audio2.py                 # soundtrack -> out/soundtrack2.wav
-    ffmpeg -y -framerate 30 -i out/frames2/%04d.png -i out/soundtrack2.wav -vf "scale=1080:1920:flags=neighbor,format=yuv420p" -c:v libx264 -crf 14 -c:a aac -b:a 256k -movflags +faststart out/THE_LAST_TRAIN_2.mp4
+    ffmpeg -y -framerate 30 -i out/frames2/%04d.png -i out/soundtrack2.wav -vf "scale=1080:1920:flags=neighbor,format=yuv420p" -c:v libx264 -crf 14 -c:a aac -b:a 256k -movflags +faststart out/THE_LAST_TRAIN_2_v2.mp4
     python3 tools/qc2.py              # numeric checks (needs the part 1 frames too)
