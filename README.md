@@ -1,1 +1,19 @@
-# the-last-train-isoporject
+# The Last Train
+
+24 s vertical pixel-art horror film (1080x1920, 30 fps), drawn and scored entirely in code.
+
+| Part | Where |
+|---|---|
+| Ray caster (geometry, light, shadows, AO) | `engine/core.c` |
+| Fixed high three-quarter camera | `film/view.py` |
+| Station set / train set | `film/station.py`, `film/train.py` |
+| Character rig (both men share it), face, acting | `film/man.py`, `film/face.py`, `film/acting.py` |
+| Shot list, train, door and lamp timing | `film/shots.py` |
+| Soundtrack, synced to the same timing data | `audio.py` |
+
+    gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC -o engine/core.so engine/core.c -lm
+    python3 render.py --stills 45,280,690     # preview -> out/stills.png
+    python3 render.py --all                   # out/frames/*.png at 180x320
+    python3 audio.py                          # out/soundtrack.wav
+    ffmpeg -y -framerate 30 -i out/frames/%04d.png -i out/soundtrack.wav -vf "scale=1080:1920:flags=neighbor,format=yuv420p" -c:v libx264 -crf 14 -c:a aac -b:a 256k -movflags +faststart out/THE_LAST_TRAIN.mp4
+    python3 tools/qc.py                       # numeric checks

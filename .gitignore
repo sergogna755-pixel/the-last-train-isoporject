@@ -1,0 +1,4 @@
+out/*
+!out/THE_LAST_TRAIN.mp4
+__pycache__/
+*.so
