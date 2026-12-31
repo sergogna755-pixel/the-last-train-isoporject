@@ -18,7 +18,7 @@
     ffmpeg -y -framerate 30 -i out/frames/%04d.png -i out/soundtrack.wav -vf "scale=1080:1920:flags=neighbor,format=yuv420p" -c:v libx264 -crf 14 -c:a aac -b:a 256k -movflags +faststart out/THE_LAST_TRAIN.mp4
     python3 tools/qc.py                       # numeric checks
 
-## Part 2 (awaiting approval)
+## Part 2 (accepted)
 
 The same story from the other side: the double is the same man, a few minutes later. 855 frames, 28.5 s. The hiding man is always in cold light so the two can be told apart; the ending repeats the meeting shot for shot.
 `film2/` holds the new set, acting and shot list and only reads part 1 modules, never changes them.
