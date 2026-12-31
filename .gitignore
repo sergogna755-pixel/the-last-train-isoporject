@@ -2,3 +2,4 @@ out/*
 !out/THE_LAST_TRAIN.mp4
 __pycache__/
 *.so
+!out/THE_LAST_TRAIN_2_v2.mp4

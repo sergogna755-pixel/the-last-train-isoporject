@@ -2,6 +2,8 @@
 
 24 s vertical pixel-art horror film (1080x1920, 30 fps), drawn and scored entirely in code.
 
+Watch: [part 1](out/THE_LAST_TRAIN.mp4) (24 s), [part 2](out/THE_LAST_TRAIN_2_v2.mp4) (28.5 s).
+
 | Part | Where |
 |---|---|
 | Ray caster (geometry, light, shadows, AO) | `engine/core.c` |
